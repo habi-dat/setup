@@ -95,7 +95,6 @@ setup_file() {
   local known=(
     direktkredit/docker-compose.yml.j2
     direktkredit/versions/1.2.1/docker-compose.yml.j2
-    dokuwiki/docker-compose.yml.j2
     dokuwiki/versions/0.0.1/docker-compose.yml.j2
     mailtrain/docker-compose.yml.j2
     mailtrain/versions/0.0.1/docker-compose.yml.j2

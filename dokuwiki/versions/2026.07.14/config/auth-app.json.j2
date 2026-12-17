@@ -1,0 +1,14 @@
+[
+  {
+    "id": "dokuwiki",
+    "label": "Wiki",
+    "url": "{{ HABIDAT_PROTOCOL | default('https') }}://{{ HABIDAT_DOKUWIKI_SUBDOMAIN }}.{{ HABIDAT_DOMAIN }}",
+    "saml": {
+      "samlEnabled": true,
+      "entityId": "{{ HABIDAT_PROTOCOL | default('https') }}://{{ HABIDAT_DOKUWIKI_SUBDOMAIN }}.{{ HABIDAT_DOMAIN }}/",
+      "acs": "{{ HABIDAT_PROTOCOL | default('https') }}://{{ HABIDAT_DOKUWIKI_SUBDOMAIN }}.{{ HABIDAT_DOMAIN }}/doku.php",
+      "slo": "{{ HABIDAT_PROTOCOL | default('https') }}://{{ HABIDAT_DOKUWIKI_SUBDOMAIN }}.{{ HABIDAT_DOMAIN }}/doku.php?do=saml_sls"
+    },
+    "groups": []
+  }
+]

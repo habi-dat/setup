@@ -45,6 +45,16 @@ EOF
   fi
 }
 
+# seed_dokuwiki_migration_deps
+#   What dokuwiki's 2026.07.14 migration reads from other modules: restoring a
+#   0.0.1 export updates it to the current version, which runs that migration.
+seed_dokuwiki_migration_deps() {
+  seed_networks_env
+  mkdir -p "$SANDBOX/store/auth/cert/saml"
+  printf '%s\n' "-----BEGIN CERTIFICATE-----" "AAAA" "-----END CERTIFICATE-----" \
+    > "$SANDBOX/store/auth/cert/saml/cert.cer"
+}
+
 # ---------------------------------------------------------------------------
 # Library
 # ---------------------------------------------------------------------------
@@ -278,6 +288,7 @@ setup() {
 
 @test "restore --file: refuses a file taken with another Docker prefix" {
   for mod in nginx auth nextcloud; do seed_module "$mod" "$(repo_module_version "$mod")"; done
+  seed_dokuwiki_migration_deps
   make_export_file "$BATS_TEST_TMPDIR/other.tar.gz" otherprefix
   habidat restore dokuwiki --file "$BATS_TEST_TMPDIR/other.tar.gz" --yes
   assert_failure
@@ -286,6 +297,7 @@ setup() {
 
 @test "restore --file: without a terminal it needs --yes" {
   for mod in nginx auth nextcloud; do seed_module "$mod" "$(repo_module_version "$mod")"; done
+  seed_dokuwiki_migration_deps
   make_export_file "$BATS_TEST_TMPDIR/doku.tar.gz" habidattest
   habidat restore dokuwiki --file "$BATS_TEST_TMPDIR/doku.tar.gz" < /dev/null
   assert_failure
@@ -302,6 +314,7 @@ setup() {
 
 @test "restore --file: replaces the store folder, refills volumes, links and updates" {
   for mod in nginx auth nextcloud; do seed_module "$mod" "$(repo_module_version "$mod")"; done
+  seed_dokuwiki_migration_deps
   seed_module dokuwiki "$(repo_module_version dokuwiki)"
   echo "local only" > "$SANDBOX/store/dokuwiki/local-marker"
   make_export_file "$BATS_TEST_TMPDIR/doku.tar.gz" habidattest
@@ -334,6 +347,7 @@ setup() {
 
 @test "import: is an alias for restore --file on a file in the export directory" {
   for mod in nginx auth nextcloud; do seed_module "$mod" "$(repo_module_version "$mod")"; done
+  seed_dokuwiki_migration_deps
   local dir=/tmp/habidat-test-backup/habidattest/dokuwiki
   mkdir -p "$dir"
   make_export_file "$dir/bats-$$.tar.gz" habidattest

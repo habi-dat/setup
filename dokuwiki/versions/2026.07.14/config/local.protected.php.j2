@@ -1,0 +1,23 @@
+<?php
+/*
+ * Login through habidat-auth (SAML). Rendered by habidat-setup on every install
+ * and update of the dokuwiki module: changes made here are overwritten, and the
+ * configuration manager cannot change these settings.
+ */
+
+$conf['baseurl'] = '{{ HABIDAT_PROTOCOL | default('https') }}://{{ HABIDAT_DOKUWIKI_SUBDOMAIN }}.{{ HABIDAT_DOMAIN }}';
+$conf['authtype'] = 'saml';
+
+$conf['plugin']['saml']['idPEntityID'] = '{{ HABIDAT_PROTOCOL | default('https') }}://{{ HABIDAT_USER_SUBDOMAIN }}.{{ HABIDAT_DOMAIN }}';
+$conf['plugin']['saml']['endpoint'] = '{{ HABIDAT_PROTOCOL | default('https') }}://{{ HABIDAT_USER_SUBDOMAIN }}.{{ HABIDAT_DOMAIN }}/sso/login';
+$conf['plugin']['saml']['slo_endpoint'] = '{{ HABIDAT_PROTOCOL | default('https') }}://{{ HABIDAT_USER_SUBDOMAIN }}.{{ HABIDAT_DOMAIN }}/sso/logout';
+$conf['plugin']['saml']['certificate'] = '{{ HABIDAT_SSO_CERTIFICATE_SINGLE_LINE }}';
+$conf['plugin']['saml']['use_slo'] = 1;
+// habidat-auth sends the username as uid; it is what the ACLs refer to.
+$conf['plugin']['saml']['userid_attr_name'] = 'uid';
+$conf['plugin']['saml']['fullname_attr_name'] = 'displayName username';
+$conf['plugin']['saml']['email_attr_name'] = 'email';
+// Group slugs (LDAP cn), parent groups included. defaultgroup (user) is added.
+$conf['plugin']['saml']['groups_attr_name'] = 'groups';
+$conf['plugin']['saml']['lowercase'] = 1;
+$conf['plugin']['saml']['autoprovisioning'] = 1;

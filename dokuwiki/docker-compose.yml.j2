@@ -1,30 +1,31 @@
 volumes:
-  data:
-  config:
-  plugins:
-  templates:
+  # One volume for everything DokuWiki keeps: data/, conf/, lib/plugins/ and
+  # lib/tpl/ (the official image's /storage layout). 0.0.1 used four volumes;
+  # versions/2026.07.14/migrate.sh copies them into this one.
+  storage:
 
 networks:
   {{ HABIDAT_DOCKER_PREFIX }}-proxy:
-    external:
-      name: {{ HABIDAT_PROXY_NETWORK }}
+    name: {{ HABIDAT_PROXY_NETWORK }}
+    external: true
   {{ HABIDAT_DOCKER_PREFIX }}-back:
-    external:
-      name: {{ HABIDAT_BACKEND_NETWORK }}
+    name: {{ HABIDAT_BACKEND_NETWORK }}
+    external: true
 
 services:
 
   web:
-    image: mprasil/dokuwiki
+    # Pinned to a release: the image is rebuilt daily, and "stable" would jump
+    # to the next DokuWiki release without a migration.
+    image: dokuwiki/dokuwiki:2026-07-14d
     restart: unless-stopped
     container_name: {{ HABIDAT_DOCKER_PREFIX }}-dokuwiki
     env_file:
       - ./web.env
+    environment:
+      - PHP_TIMEZONE=Europe/Vienna
     volumes:
-      - data:/dokuwiki/data
-      - config:/dokuwiki/conf
-      - plugins:/dokuwiki/lib/plugins
-      - templates:/dokuwiki/lib/tpl
+      - storage:/storage
     networks:
       - {{ HABIDAT_DOCKER_PREFIX }}-proxy
       - {{ HABIDAT_DOCKER_PREFIX }}-back

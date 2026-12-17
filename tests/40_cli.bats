@@ -246,17 +246,16 @@ setup() {
 }
 
 @test "update: only the version marker moves when no migration script applies" {
-  # dokuwiki ships versions/0.0.1/ with templates but no migrate.sh, so an
-  # update has nothing to run and merely records the new version. That also
-  # means a dokuwiki update never re-renders its compose file or config.
-  seed_module dokuwiki 0.0.0
-  habidat update dokuwiki
+  # website has no versions/ directory (it tracks a floating image tag), so an
+  # update has nothing to run and merely records the new version.
+  seed_module website 0.0.0
+  habidat update website
   assert_success
-  assert_output --partial "no migration scripts between 0.0.0 and $(repo_module_version dokuwiki)"
+  assert_output --partial "no migration scripts between 0.0.0 and $(repo_module_version website)"
   refute_docker_called "compose -f"
 
-  run cat "$SANDBOX/store/dokuwiki/version"
-  assert_output "$(repo_module_version dokuwiki)"
+  run cat "$SANDBOX/store/website/version"
+  assert_output "$(repo_module_version website)"
 }
 
 @test "update: runs a real migration, rendering templates and advancing the marker" {
@@ -351,18 +350,18 @@ EOF
 }
 
 @test "update all: keeps going after a failed module and still reports failure" {
-  # nginx fails; dokuwiki sorts after it and must still be updated.
+  # nginx fails; website sorts after it and must still be updated.
   seed_module nginx 0.0.0
-  seed_module dokuwiki 0.0.0
+  seed_module website 0.0.0
   install_failing_migration nginx "$(repo_module_version nginx)"
 
   habidat update all
   assert_failure
 
-  assert_output --partial "no migration scripts between 0.0.0 and $(repo_module_version dokuwiki)"
+  assert_output --partial "no migration scripts between 0.0.0 and $(repo_module_version website)"
 
-  run cat "$SANDBOX/store/dokuwiki/version"
-  assert_output "$(repo_module_version dokuwiki)"
+  run cat "$SANDBOX/store/website/version"
+  assert_output "$(repo_module_version website)"
 }
 
 @test "update: a migration runs with the lib helpers available" {

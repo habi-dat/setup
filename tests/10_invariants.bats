@@ -360,13 +360,10 @@ _strip_comments() {
   # `update` finds no step, bumps store/<module>/version and re-renders nothing.
   #
   # RATCHET. discourse is legitimate -- it ships a custom update.sh instead.
-  # dokuwiki is not: versions/0.0.1/ holds templates but no migration, so
-  # `update dokuwiki` silently does nothing but move the marker.
   # website is legitimate -- it tracks a floating image tag and has no
   # versions/ directory, so there is nothing to migrate.
   local known=(
     discourse
-    dokuwiki
     website
   )
 

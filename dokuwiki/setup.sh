@@ -4,48 +4,43 @@ set -euo pipefail
 source ../store/nginx/networks.env
 source ../store/auth/passwords.env
 
-mkdir -p ../store/dokuwiki
+# shellcheck source=lib/dokuwiki.sh
+source lib/dokuwiki.sh
+# shellcheck source=../lib/auth-app.sh
+source ../lib/auth-app.sh
+
+dokuwiki_sso_certificate
+
+mkdir -p ../store/dokuwiki ../store/auth/user-import
 
 echo "Creating configuration files..."
 
 ../lib/render.py config/web.env.j2 ../store/dokuwiki/web.env
 ../lib/render.py config/local.php.j2 ../store/dokuwiki/local.php
+../lib/render.py config/local.protected.php.j2 ../store/dokuwiki/local.protected.php
 ../lib/render.py config/acl.auth.php.j2 ../store/dokuwiki/acl.auth.php
-
 ../lib/render.py docker-compose.yml.j2 ../store/dokuwiki/docker-compose.yml
 
 if [[ "${HABIDAT_CREATE_SELFSIGNED:-false}" == "true" ]]; then
   echo "CERT_NAME=$HABIDAT_DOMAIN" >> ../store/dokuwiki/web.env
 fi
 
+echo "Registering the DokuWiki SAML app in habidat-auth..."
+../lib/render.py config/auth-app.json.j2 ../store/auth/user-import/appStore-dokuwiki.json
+auth_app_link ../store/auth/user-import/appStore-dokuwiki.json
+
 echo "Spinning up containers..."
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" up -d
+"${DOKUWIKI_COMPOSE[@]}" up -d
+dokuwiki_wait
+
+# Extensions first: local.protected.php switches authtype to saml, which needs
+# the plugin in place.
+echo "Installing the SAML plugin, the bootstrap3 template and its plugins..."
+dokuwiki_install_extensions
+dokuwiki_ensure_users_file
 
 echo "Configuring..."
-docker cp ../store/dokuwiki/local.php "$(docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" ps -q web)":/dokuwiki/conf
-docker cp ../store/dokuwiki/acl.auth.php "$(docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" ps -q web)":/dokuwiki/conf
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web chown www-data:www-data /dokuwiki/conf/local.php
-
-echo "Installing bootstrap theme..."
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web wget https://github.com/giterlizzi/dokuwiki-template-bootstrap3/archive/v2019-05-22.tar.gz
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web tar -zxvf v2019-05-22.tar.gz
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web mv dokuwiki-template-bootstrap3-2019-05-22 /dokuwiki/lib/tpl/bootstrap3
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web chown -R www-data:www-data /dokuwiki/lib/tpl/bootstrap3
-
-echo "Installing plugins..."
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web wget https://github.com/giterlizzi/dokuwiki-plugin-bootswrapper/archive/v2017-04-07.tar.gz
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web tar -zxvf v2017-04-07.tar.gz
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web mv dokuwiki-plugin-bootswrapper-2017-04-07 /dokuwiki/lib/plugins/bootswrapper
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web chown -R www-data:www-data /dokuwiki/lib/plugins/bootswrapper
-
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web apt update
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web apt install -y unzip
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web apt clean
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web rm -rf /var/lib/apt/lists/*
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web wget https://codeload.github.com/giterlizzi/dokuwiki-plugin-icons/zip/master -O /icons.zip
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web unzip icons.zip
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web mv dokuwiki-plugin-icons-master /dokuwiki/lib/plugins/icons
-docker compose -f ../store/dokuwiki/docker-compose.yml -p "$HABIDAT_DOCKER_PREFIX-dokuwiki" exec web chown -R www-data:www-data /dokuwiki/lib/plugins/icons
+dokuwiki_copy_conf local.php acl.auth.php local.protected.php
 
 echo "Add link to nextcloud..."
 sed -i '/HABIDAT_DOKUWIKI_SUBDOMAIN/d' ../store/nextcloud/nextcloud.env
